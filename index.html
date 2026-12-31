@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#087d71">
+  <title>Atlas Studio · Biên tập bản đồ</title>
+  <link rel="icon" href="assets/atlas.svg">
+  <link rel="stylesheet" href="src/studio.css">
+  <script defer src="src/icons.js"></script>
+  <script defer src="src/tiff.js"></script>
+  <script defer src="src/geo.js"></script>
+  <script defer src="src/sample.js"></script>
+  <script defer src="src/render.js"></script>
+  <script defer src="src/export.js"></script>
+  <script defer src="src/terrain.js"></script>
+  <script defer src="src/studio.js"></script>
+  <script defer src="src/editor.js"></script>
+  <script defer src="src/io.js"></script>
+  <script defer src="src/inspect.js"></script>
+  <script defer src="src/main.js"></script>
+</head>
+<body>
+  <header>
+    <div class="brand"><img src="assets/atlas.svg" alt="" width="35" height="35"><strong>Atlas <span>Studio</span></strong></div>
+    <nav aria-label="Công cụ chính">
+      <button data-act="editor" class="selected"><i data-icon="Map"></i>Biên tập</button>
+      <button data-act="metadata"><i data-icon="Database"></i>Metadata</button>
+      <button data-act="stats"><i data-icon="ChartColumn"></i>Thống kê</button>
+      <button data-act="terrain"><i data-icon="Box"></i>Địa hình 3D</button>
+    </nav>
+    <div class="actions">
+      <button data-act="help" class="square" title="Hướng dẫn và phím tắt"><i data-icon="CircleHelp"></i></button>
+      <button data-act="project" class="outline"><i data-icon="FolderOpen"></i><span>Dự án</span><i data-icon="ChevronDown"></i></button>
+      <button data-act="export" class="primary"><i data-icon="Download"></i>Xuất bản đồ</button>
+    </div>
+  </header>
+  <main>
+    <aside id="left" aria-label="Lớp và kiểu hiển thị"></aside>
+    <section id="work" aria-label="Bàn biên tập">
+      <div id="tools" role="toolbar" aria-label="Thanh biên tập"></div>
+      <div id="viewport">
+        <div id="sheet">
+          <canvas id="paper" aria-label="Trang in bản đồ"></canvas>
+          <svg id="overlay" xmlns="http://www.w3.org/2000/svg"></svg>
+        </div>
+      </div>
+      <div id="hint" hidden></div>
+      <div id="bottom">
+        <button data-act="left" title="Mở hoặc đóng bảng lớp" class="square"><i data-icon="PanelLeft"></i></button>
+        <div class="zoom">
+          <button data-act="minus" class="square" title="Thu nhỏ"><i data-icon="Minus"></i></button>
+          <button data-act="fit" id="zoomValue" title="Vừa trang">100%</button>
+          <button data-act="plus" class="square" title="Phóng to"><i data-icon="Plus"></i></button>
+          <b></b><button data-act="fit" class="square" title="Vừa trang"><i data-icon="Scan"></i></button>
+        </div>
+        <button data-act="right" title="Mở hoặc đóng bảng bố cục" class="square"><i data-icon="PanelRight"></i></button>
+      </div>
+    </section>
+    <aside id="right" aria-label="Bố cục và thông tin bản đồ"></aside>
+    <button id="backdrop" data-act="closePanel" aria-label="Đóng bảng"></button>
+  </main>
+  <footer>
+    <span id="local"><i data-icon="HardDrive"></i>Xử lý trên thiết bị</span>
+    <span id="crs"></span><span id="coords"></span><span id="pageInfo"></span>
+  </footer>
+  <dialog id="dialog" aria-labelledby="dialogTitle"></dialog>
+  <div id="toast" role="status" hidden></div>
+  <div id="drop" hidden>Thả GeoTIFF, GeoJSON hoặc dự án Atlas vào đây</div>
+  <input hidden type="file" id="files" multiple accept=".tif,.tiff,.geojson,.json,.atlas">
+  <noscript>Vui lòng bật JavaScript để biên tập bản đồ.</noscript>
+</body>
+</html>

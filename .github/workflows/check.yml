@@ -1,0 +1,29 @@
+name: Kiểm thử Atlas Studio
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  editor:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test tests/core.test.cjs
+      - run: npm install --no-save --ignore-scripts playwright-core@1.52.0
+      - run: node tests/browser.cjs
+        env:
+          BROWSER: /usr/bin/google-chrome
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: atlas-ui
+          path: test-results/*.png
+          retention-days: 5
