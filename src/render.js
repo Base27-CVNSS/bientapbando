@@ -172,6 +172,10 @@ function drawScale(ctx,L,m,r) {
   ctx.fillStyle=ctx.strokeStyle='#243733';ctx.font='bold 16px '+m.font;
   ctx.textAlign='center';ctx.fillText('1 : '+fmt(scale,scale<10?3:0)+' · Lưới',len/2,-6);
   ctx.lineWidth=1.2;ctx.strokeRect(0,7,len,8);
+  // Vertical witnesses mark the exact reference points for a physical ruler.
+  ctx.beginPath();
+  for(const end of [0,len]){ctx.moveTo(end,2);ctx.lineTo(end,18);}
+  ctx.stroke();
   for(let i=0;i<4;i+=2)ctx.fillRect(len*i/4,7,len/4,8);
   ctx.font='14px '+m.font;
   for(let i=0;i<=2;i++){

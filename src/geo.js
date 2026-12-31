@@ -104,7 +104,23 @@ function project([lon,lat],epsg) {
     throw Error('Tọa độ GeoJSON phải là kinh độ, vĩ độ WGS 84.');
   return CRS.transform([lon,lat],4326,epsg);
 }
+// RFC 7946 defaults to WGS 84. Legacy CRS declarations must be explicit.
+function jsonCRS(obj){
+  if(!obj.crs)return 4326;
+  const name=String(obj.crs.properties?.name||'');
+  if(/(?:^|:)CRS84$/i.test(name))return 4326;
+  const id=Number(name.match(/^(?:urn:ogc:def:crs:)?EPSG:(?:[^:]*:)?(\d+)$/i)?.[1]);
+  if(!CRS.get(id))throw Error('Khai báo CRS GeoJSON không được hỗ trợ.');
+  return id;
+}
 function parseGeoJSON(obj,epsg) {
+  const src=jsonCRS(obj);
+  function convert(p){
+    if(src===4326)return project(p,epsg);
+    if(!Array.isArray(p)||!Number.isFinite(p[0])||!Number.isFinite(p[1]))throw Error('Tọa độ GeoJSON không hợp lệ.');
+    if(src===4756&&(Math.abs(p[0])>180||Math.abs(p[1])>90))throw Error('VN-2000 địa lý cần kinh vĩ độ.');
+    return CRS.transform(p.slice(0,2),src,epsg);
+  }
   const items=obj.type==='FeatureCollection'?obj.features:obj.type==='Feature'?[obj]:[{geometry:obj}];
   const features=[];
   for(const item of items){
@@ -114,7 +130,7 @@ function parseGeoJSON(obj,epsg) {
     const simple=type.replace(/^Multi/,'');
     const depth={Point:0,LineString:1,Polygon:2}[simple];
     if(depth===undefined)throw Error('Chỉ nhận điểm, đường và vùng GeoJSON.');
-    const walk=(a,d)=>d?a.map(x=>walk(x,d-1)):project(a,epsg);
+    const walk=(a,d)=>d?a.map(x=>walk(x,d-1)):convert(a);
     for(const part of type===simple?[coordinates]:coordinates)
       features.push({name,geometry:{type:simple,coordinates:walk(part,depth)}});
   }

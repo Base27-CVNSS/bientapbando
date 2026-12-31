@@ -1,9 +1,9 @@
 function help(){
   dialog('Hướng dẫn biên tập',
-    '<p><strong>1. Mở dữ liệu</strong><br>Chọn Thêm dữ liệu hoặc kéo tệp vào bàn vẽ. Mỗi GeoTIFF đơn băng tạo một trang. GeoJSON WGS 84 được phủ lên trang hiện tại. Mở GeoJSON trên bản mẫu chưa sửa để tạo bản đồ véc-tơ riêng.</p>'+
+    '<p><strong>1. Mở dữ liệu</strong><br>Chọn Thêm dữ liệu hoặc kéo tệp vào bàn vẽ. Mỗi GeoTIFF đơn băng tạo một trang. GeoJSON mặc định dùng WGS 84. Dữ liệu VN-2000 phải có mã EPSG nguồn. Mở GeoJSON trên bản mẫu chưa sửa để tạo bản đồ véc-tơ riêng.</p>'+
     '<p><strong>2. Chỉnh bản đồ</strong><br>Kéo lớp để đổi thứ tự, bấm mắt để ẩn lớp. Dùng V kéo điểm, nhãn hoặc đỉnh đường, vùng. Dùng P đặt điểm, T thêm chữ, L vẽ đường, G vẽ vùng. Bấm Xong hoặc Enter để kết thúc.</p>'+
     '<p><strong>3. Chọn phạm vi</strong><br>Lăn chuột và kéo trang để xem. Nhấn C rồi kéo khung để cắt trang in và thống kê. Mục Thống kê cho phép chọn từng vùng đã vẽ.</p>'+
-    '<p><strong>4. Lưu và xuất</strong><br>Ctrl+S lưu trang hiện tại thành tệp .atlas. Ctrl+Z hoàn tác, Ctrl+Y làm lại. Chọn Xuất bản đồ để tải PNG, PDF hoặc ZIP. Bản mẫu chỉ minh họa, không dùng như số liệu khảo sát.</p>'+
+    '<p><strong>4. Lưu và xuất</strong><br>Chọn Hệ tọa độ và tỷ lệ trong Bố cục để đổi WGS 84 hoặc VN-2000, chọn lưới vuông và kiểm tra khổ in. Ctrl+S lưu trang hiện tại thành tệp .atlas. Ctrl+Z hoàn tác, Ctrl+Y làm lại. Chọn Xuất bản đồ để tải PNG, PDF hoặc ZIP. Bản mẫu chỉ minh họa, không dùng như số liệu khảo sát.</p>'+
     '<p class="note">Atlas Studio 1.1 · Xử lý cục bộ. Dữ liệu sẽ mất nếu tải lại trang trước khi lưu dự án.</p>');
 }
 function execute(act,el){

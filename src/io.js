@@ -11,7 +11,7 @@ function projectBlob(record){
     const bytes=new Uint8Array(raw);
     for(let i=0;i<bytes.length;i+=24576)encoded+=btoa(String.fromCharCode(...bytes.subarray(i,i+24576)));
   }
-  return new Blob([JSON.stringify({version:1,name,m,encoded,blank:r.blank||null,demo:!!r.demo})],{type:'application/json'});
+  return new Blob([JSON.stringify({version:1,name,m,encoded,blank:r.blank||null,blankEPSG:r.blank?r.epsg:null,demo:!!r.demo})],{type:'application/json'});
 }
 function validateMap(m,r){
   const check=ok=>{if(!ok)throw Error('Cấu hình dự án không hợp lệ.');};
@@ -51,31 +51,33 @@ function validateMap(m,r){
     }
   }
 }
-function blankRaster(bounds){
+function blankRaster(bounds,epsg=4326){
+  const def=CRS.get(epsg);
+  if(!def)throw Error('Không nhận diện được hệ tọa độ lớp véc-tơ.');
   const [x,y,X,Y]=bounds,w=1000,h=clamp(Math.round(1000*(Y-y)/(X-x)),40,2400);
   if(!(X>x&&Y>y&&bounds.every(Number.isFinite)))throw Error('Phạm vi GeoJSON không hợp lệ.');
-  return {x,y:Y,w,h,dx:(X-x)/w,dy:(Y-y)/h,unit:'°',epsg:4326,values:new Float64Array(w*h),method:'GeoJSON',blank:bounds};
+  return {x,y:Y,w,h,dx:(X-x)/w,dy:(Y-y)/h,unit:def.unit,epsg,values:new Float64Array(w*h),method:'GeoJSON',blank:bounds};
 }
-function vectorRecord(features,name){
+function vectorRecord(features,name,epsg=4326){
   let left=Infinity,right=-Infinity,bottom=Infinity,top=-Infinity;
   function walk(p){
     if(Array.isArray(p[0]))return p.forEach(walk);
     left=Math.min(left,p[0]);right=Math.max(right,p[0]);bottom=Math.min(bottom,p[1]);top=Math.max(top,p[1]);
   }
   features.forEach(f=>walk(f.geometry.coordinates));
-  const span=Math.max(.02,right-left,(top-bottom)*.65);
+  const span=Math.max(CRS.get(epsg).unit==='°'?.02:20,right-left,(top-bottom)*.65);
   const mx=(left+right)/2,my=(top+bottom)/2;
-  const r=blankRaster([mx-span*.6,my-Math.max(span*.32,(top-bottom)*.6),mx+span*.6,my+Math.max(span*.32,(top-bottom)*.6)]);
+  const r=blankRaster([mx-span*.6,my-Math.max(span*.32,(top-bottom)*.6),mx+span*.6,my+Math.max(span*.32,(top-bottom)*.6)],epsg);
   const record=createRecord(r,name);
   record.m.layers[0].visible=false;record.m.layers[0].name='Nền trống';record.m.legend=false;
   record.m.title=name.replace(/\.geojson$|\.json$/i,'');
-  return record;
+  frameFor(record.m,r);return record;
 }
 async function loadProject(file){
   const obj=JSON.parse(await file.text());
   if(obj.version!==1||typeof obj.name!=='string')throw Error('Sai định dạng dự án Atlas.');
   const raw=obj.encoded?Uint8Array.from(atob(obj.encoded),ch=>ch.charCodeAt(0)).buffer:null;
-  const r=raw?await TIFF.read(raw):obj.demo?exampleRaster():blankRaster(obj.blank);
+  const r=raw?await TIFF.read(raw):obj.demo?exampleRaster():blankRaster(obj.blank,obj.blankEPSG||4326);
   validateMap(obj.m,r);
   return {...createRecord(r,obj.name,raw),m:obj.m};
 }
@@ -104,12 +106,14 @@ async function openFiles(list){
         }else if(/\.geojson$|\.json$/i.test(file.name)){
           if(file.size>5*1024*1024)throw Error('GeoJSON tối đa 5 MiB.');
           const solo=raster().demo&&!rec().undo.length;
-          const f=parseGeoJSON(JSON.parse(await file.text()),solo?4326:sourceId(map(),raster()));
+          const obj=JSON.parse(await file.text());
+          const native=jsonCRS(obj);
+          const f=parseGeoJSON(obj,solo?native:sourceId(map(),raster()));
           if(!solo&&L.src!==L.dst){
             const walk=p=>Array.isArray(p[0])?p.forEach(walk):CRS.transform(p,L.src,L.dst);
             f.forEach(feature=>walk(feature.geometry.coordinates));
           }
-          if(solo)appendRecord(vectorRecord(f,file.name));
+          if(solo)appendRecord(vectorRecord(f,file.name,native));
           snapshot();
           const item=layer('vector',file.name,f,'#087d71');
           map().layers.unshift(item);map().active=item.id;

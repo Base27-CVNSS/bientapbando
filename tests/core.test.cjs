@@ -159,3 +159,19 @@ test('phân biệt diện tích phẳng và dải vĩ tuyến WGS 84 / VN-2000',
   }
   assert.equal(areaModel(saigon,3857).ellipsoid,null);
 });
+test('tệp VN-2000 TM-3 và GeoJSON hai chiều với CRS khai báo rõ',async()=>{
+  const vn=fixture();
+  vn.writeUInt16LE(9210,334);
+  vn.writeDoubleLE(603690,288);vn.writeDoubleLE(1192300,296);
+  const r=await TIFF.read(buffer(vn));
+  assert.equal(r.epsg,9210);assert.equal(r.unit,'m');
+  const point={type:'Point',coordinates:[106.7,10.78]};
+  const [f]=parseGeoJSON(point,r.epsg),[x,y]=pixelOf(r,f.geometry.coordinates);
+  near(x,.7762462,1e-6);near(y,1.5090289,1e-6);
+  const legacy={...f.geometry,crs:{type:'name',properties:{name:'urn:ogc:def:crs:EPSG::9210'}}};
+  const [g]=parseGeoJSON(legacy,32648);
+  near(g.geometry.coordinates[0],685876.42418,.001);
+  near(g.geometry.coordinates[1],1192169.98217,.001);
+  assert.throws(()=>parseGeoJSON({...point,crs:{type:'name',properties:{name:'unknown'}}},4326));
+  assert.throws(()=>parseGeoJSON(f.geometry,32648));
+});

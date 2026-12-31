@@ -41,7 +41,7 @@ const fixture=require('./fixture.cjs');
     const vn=await out('[data-act=png]');
     assert.equal(vn.readUInt32BE(16),3508);
     // Measure the actual printed bar from the downloaded PNG, independent of the audit.
-    const width=await page.evaluate(async bytes=>{
+    const {width,span}=await page.evaluate(async bytes=>{
       const bytesArray=Uint8Array.from(atob(bytes),v=>v.charCodeAt(0));
       const bitmap=await createImageBitmap(new Blob([bytesArray],{type:'image/png'}));
       const canvas=document.createElement('canvas');
@@ -57,9 +57,14 @@ const fixture=require('./fixture.cjs');
           best=Math.max(best,run);
         }
       }
-      return best;
+      const marks=[];
+      for(let i=0;i<620;i++)if(data[(7*620+i)*4]<130)marks.push(i);
+      const mean=a=>a.reduce((s,n)=>s+n,0)/a.length;
+      return {width:best,span:mean(marks.filter(i=>i>310))-mean(marks.filter(i=>i<310))};
     },vn.toString('base64'));
     console.log('Thước PNG · bề rộng phủ mực kể cả viền (px)',width);
+    console.log('Thước PNG · khoảng cách giữa tâm vạch (px)',span);
+    assert.ok(Math.abs(span-280.1702)<1);
     assert.ok(width>=279&&width<=285);
     await click('survey');
     await page.locator('#dstId').selectOption('4756');
@@ -142,6 +147,18 @@ const fixture=require('./fixture.cjs');
     await click('left');await page.waitForSelector('#left.open');await click('closePanel');
     await click('right');await page.waitForSelector('#right.open');await click('closePanel');
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+    const nativeVN=fixture(true);
+    nativeVN.writeUInt16LE(9210,312+2*11);
+    nativeVN.writeDoubleLE(603690,288);nativeVN.writeDoubleLE(1192300,296);
+    await page.locator('#files').setInputFiles({name:'vn2000.tif',mimeType:'image/tiff',buffer:nativeVN});
+    await page.waitForFunction(()=>document.querySelector('#crs').innerText.includes('9210'));
+    await click('survey');
+    await page.locator('#dstId').selectOption('32648');
+    await page.locator('#applySurvey').click();
+    assert.match(await page.locator('#crs').innerText(),/32648/);
+    await click('metadata');
+    assert.match(await page.locator('dialog table').innerText(),/9210/);
+    await click('close');
     assert.deepEqual(errors,[]);
     console.log('OK: render, 3D, metadata, stats, TIFF, export, edit, crop, project, mobile');
   } catch(e){
