@@ -25,6 +25,14 @@ function validateMap(m,r){
   check(a>=0&&a<c&&c<=r.w&&b>=0&&b<d&&d<=r.h);
   check(Array.isArray(style.colors)&&range(style.colors.length,2,12)&&style.colors.every(color));
   check(Number.isFinite(style.min)&&Number.isFinite(style.max)&&style.min<style.max);
+  if(style.classes){
+    const classes=style.classes;
+    check(Array.isArray(classes)&&range(classes.length,1,8)&&['codes','intervals','lst','ndvi'].includes(style.mode));
+    const codes=style.mode==='codes'?summarize(r).unique:null;
+    check(style.mode!=='codes'||codes?.length===classes.length);
+    check(classes.every((c,i)=>color(c.color)&&typeof c.label==='string'&&
+      (codes?c.end===codes[i]:i===classes.length-1?c.end===null:Number.isFinite(c.end)&&(!i||c.end>classes[i-1].end))));
+  }
   check(Array.isArray(m.layers)&&m.layers.some(l=>l.id===m.active)&&m.layers.filter(l=>l.kind==='raster').length===1);
   for(const l of m.layers){
     check(['raster','text','line','point','polygon','vector','river'].includes(l.kind)&&color(l.color));
@@ -149,6 +157,9 @@ async function exportMap(type) {
 }
 function syncRecords(){
   const src=map(),index=current;
+  if(src.style.mode==='codes' && records.some(item=>JSON.stringify(item.stats.unique)!==JSON.stringify(rec().stats.unique))){
+    return toast('Chỉ đồng bộ theo mã khi tất cả ảnh có cùng danh sách mã.');
+  }
   for(let i=0;i<records.length;i++){
     if(i===index)continue;
     current=i;snapshot();

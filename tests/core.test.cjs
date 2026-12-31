@@ -55,3 +55,20 @@ test('CRC và định dạng ZIP, XLSX, mật độ điểm ảnh PNG',async()=>
   assert.equal(out.toString('ascii',37,41),'pHYs');assert.equal(out.readUInt32BE(41),11811);
   assert.equal(out.readUInt32BE(50),crc32(out.subarray(37,50)));
 });
+test('bảng màu theo mã và ngưỡng bao gồm biên dưới',async()=>{
+  const r=await scene();
+  const items=[1,2,3].map((end,i)=>({end,color:'#102030',label:'Lớp '+i}));
+  const {bins}=binsFor(r,[0,0,4,3],{mode:'codes',classes:items});
+  assert.deepEqual(bins.map(b=>b.n),[3,3,5]);
+  assert.equal(bins[0].name,'Lớp 0');
+  const breaks=[{end:2,color:'#012345'},{end:null,color:'#456789'}];
+  const result=binsFor(r,[0,0,4,3],{mode:'intervals',classes:breaks});
+  assert.deepEqual(result.bins.map(b=>b.n),[3,8]);
+});
+test('cặp tệp thực hành UTM và GeoJSON có 6 ô hợp lệ',async()=>{
+  const data=file=>fs.readFileSync(path.join(__dirname,'../examples',file));
+  const r=await TIFF.read(buffer(data('mau-utm.tif')));
+  const f=parseGeoJSON(JSON.parse(data('ranh-gioi.geojson')),r.epsg);
+  const stats=summarize(r,undefined,zoneMask(r,f));
+  assert.equal(stats.n,6);assert.equal(stats.n*r.dx*r.dy/10000,.06);
+});

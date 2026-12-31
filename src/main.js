@@ -57,6 +57,8 @@ function execute(act,el){
       if(!name&&tool==='text'){$('annotation').setCustomValidity('Cần nhập nội dung.');$('annotation').reportValidity();return;}
       closeDialog();return addFeature('Point',annotationPoint,name);
     }
+    case 'classes':return classPanel();
+    case 'applyClasses':return applyClasses();
     case 'colors':return showColors();
     case 'rangeReset':$('min').value=rec().stats.min;$('max').value=rec().stats.max;return;
     case 'applyColors':return applyColors();

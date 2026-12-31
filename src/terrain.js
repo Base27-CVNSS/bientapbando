@@ -27,7 +27,8 @@ function terrain(){
         const value=(pts[0].val+pts[1].val+pts[2].val)/3;
         const delta=(pts[0].z-pts[2].z)*3;
         const tint=clamp(.97+delta,.6,1.3);
-        const color=ramp(m.style,(value-m.style.min)/(m.style.max-m.style.min)).map(v=>Math.round(tint*v));
+        const base=m.style.classes?rgb(m.style.classes[classIndex(m.style,pts[0].val)].color):ramp(m.style,(value-m.style.min)/(m.style.max-m.style.min));
+        const color=base.map(v=>Math.round(tint*v));
         faces.push({pts,fill:'rgb('+color.join(',')+')'});
       }
     }

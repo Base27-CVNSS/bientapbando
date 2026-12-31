@@ -33,12 +33,29 @@ function summarize(r,box=[0,0,r.w,r.h],mask=null) {
   }
   return {min,max,mean:n?mean:NaN,sd:Math.sqrt(m2/n),n,total,unique:unique.size<=12?[...unique].sort((a,b)=>a-b):null};
 }
+function classIndex(s,value) {
+  for(let i=0;i<s.classes.length;i++){
+    const end=s.classes[i].end;
+    if(s.mode==='codes'?value===end:end===null||value<end)return i;
+  }
+  return -1;
+}
+function classLabel(s,i) {
+  const {label,end}=s.classes[i];
+  if(label)return label;
+  const show=n=>n.toLocaleString('vi-VN',{maximumSignificantDigits:8});
+  if(s.mode==='codes')return show(end);
+  if(!i)return '< '+show(end);
+  const start=show(s.classes[i-1].end);
+  return end===null?'≥ '+start:start+' – < '+show(end);
+}
 function binsFor(r,box,s,mask=null){
   const stats=summarize(r,box,mask);
   if(!stats.n) return {stats,bins:[]};
-  const codes=stats.unique, count=codes?.length||10;
+  const codes=stats.unique, count=s.classes?.length||codes?.length||10;
   const step=(s.max-s.min)/count;
   const bins=Array.from({length:count},(_,i)=>{
+    if(s.classes)return {name:classLabel(s,i),color:s.classes[i].color,n:0};
     const lo=s.min+i*step,hi=lo+step;
     const name=codes?fmt(codes[i],5):i===0?'< '+fmt(hi):i===count-1?'≥ '+fmt(lo):fmt(lo)+' – < '+fmt(hi);
     const color=ramp(s,codes?(codes[i]-s.min)/(s.max-s.min):(i+.5)/count);
@@ -47,7 +64,7 @@ function binsFor(r,box,s,mask=null){
   for(let j=box[1];j<box[3];j++) for(let i=box[0];i<box[2];i++){
     const k=j*r.w+i,v=r.values[k];
     if(!Number.isFinite(v)||(mask&&!mask[k])) continue;
-    bins[codes?codes.indexOf(v):clamp(Math.floor((v-s.min)/step),0,count-1)].n++;
+    bins[s.classes?classIndex(s,v):codes?codes.indexOf(v):clamp(Math.floor((v-s.min)/step),0,count-1)].n++;
   }
   return {stats,bins};
 }
@@ -56,13 +73,13 @@ function rasterCanvas(r,s) {
   const canvas=document.createElement('canvas');
   canvas.width=w; canvas.height=h;
   const ctx=canvas.getContext('2d'),img=ctx.createImageData(w,h),data=img.data;
-  const lut=Array.from({length:1025},(_,i)=>ramp(s,i/1024));
+  const lut=s.classes?s.classes.map(c=>rgb(c.color)):Array.from({length:1025},(_,i)=>ramp(s,i/1024));
   const range=s.max-s.min, mult=1024/range;
   const gradient=s.shade ? Math.min(w,h)*.17/range : 0;
   for(let y=0;y<h;y++) for(let x=0;x<w;x++){
     const p=y*w+x, z=v[p];
     if(!Number.isFinite(z))continue;
-    const c=lut[clamp(Math.round((z-s.min)*mult),0,1024)];
+    const c=lut[s.classes?classIndex(s,z):clamp(Math.round((z-s.min)*mult),0,1024)];
     let light=1;
     if(gradient) {
       const a=((v[p+(x<w-1?1:0)]-v[p-(x?1:0)])||0)*gradient;

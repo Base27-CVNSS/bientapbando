@@ -111,7 +111,7 @@ function leftPanel(){
   }).join('');
   let style='';
   if(l.kind==='raster'){
-    style=field('Bảng màu',select('style.palette',Object.entries(palettes).map(([k,p])=>[k,p[0]]).concat([['custom','Tùy chỉnh…']]),s.palette))+
+    style=s.classes?'<div class="note">'+s.classes.map((c,i)=>'<div><span class="swatch" style="background:'+c.color+'"></span>'+esc(classLabel(s,i))+'</div>').join('')+'</div>':field('Bảng màu',select('style.palette',Object.entries(palettes).map(([k,p])=>[k,p[0]]).concat([['custom','Tùy chỉnh…']]),s.palette))+
       '<div class="ramp" style="background:linear-gradient(to right,'+colors(s).join(',')+')"></div>'+
       '<div class="between small"><span>'+fmt(s.min)+'</span><span>'+fmt(s.max)+'</span></div>';
   }else{
@@ -124,8 +124,9 @@ function leftPanel(){
     multi+'<button data-act="add" class="dropzone">'+icon('CloudUpload')+'Thêm dữ liệu<small>GeoTIFF, GeoJSON</small></button>'+list+'</div>'+
     '<div class="block"><div class="between"><h2>Kiểu hiển thị</h2>'+square('layerMenu','Cài đặt lớp','SlidersHorizontal')+'</div>'+style+
     slider('layer.opacity','Độ hiển thị',l.opacity,0,100,'%')+
-    (l.kind==='raster'?toggle('style.shade','Đổ bóng địa hình',s.shade,'SunMedium')+toggle('style.reverse','Đảo màu',s.reverse,'ArrowLeftRight')+
-      '<button class="link" data-act="colors">Chỉnh thang màu '+icon('ChevronRight',14)+'</button>':'')+
+    (l.kind==='raster'?toggle('style.shade','Đổ bóng địa hình',s.shade,'SunMedium')+(s.classes?'':toggle('style.reverse','Đảo màu',s.reverse,'ArrowLeftRight')+
+      '<button class="link" data-act="colors">Chỉnh thang màu '+icon('ChevronRight',14)+'</button>')+
+      '<button class="link full" style="justify-content:flex-start;margin-top:5px" data-act="classes">Phân lớp và chú giải '+icon('ChevronRight',14)+'</button>':'')+
     '</div><div class="block"><div class="row">'+icon('FileImage',16)+'<strong class="grow ellipsis">'+esc(rec().name)+'</strong>'+(r.demo?'<span class="pill tag">Mẫu</span>':'')+
     '</div><div class="note">'+r.w+' × '+r.h+' px · '+esc(r.method)+(r.demo?'<br>Dữ liệu mô phỏng để thực hành.':'')+'</div></div>';
   const thumb=$('thumb');thumb.width=thumb.height=60;thumb.getContext('2d').drawImage(pixels,0,0,60,60);
@@ -208,7 +209,7 @@ function applyColors(){
 function layerMenu(){
   const m=map(),l=active(),i=m.layers.indexOf(l);
   dialog(l.name,(i>0?action('up','ArrowUp','Đưa lên trên'):'')+(i<m.layers.length-1?action('down','ArrowDown','Đưa xuống dưới'):'')+
-    (l.kind==='raster'?action('colors','Palette','Chỉnh thang màu')+action('metadata','Database','Xem metadata'):
+    (l.kind==='raster'?action('classes','Palette','Phân lớp và chú giải')+action('metadata','Database','Xem metadata'):
     action('deleteLayer','Trash2','Xóa lớp','Có thể hoàn tác'))+action('rename','Pencil','Đổi tên lớp'));
 }
 function moveLayer(from,to){

@@ -186,3 +186,8 @@ th{color:var(--mute);background:#f4f7f8}
 }
 @media(max-width:390px){.brand{font-size:15px}.actions .square{display:none}.actions .primary{padding:6px 8px}}
 @media(max-height:650px){#tools{margin-top:5px}#bottom{padding-bottom:5px}footer{height:26px}}
+.classTable th,.classTable td{text-align:left;padding:7px 4px}
+.classTable td:first-child{width:46px}
+.classTable td:nth-child(2){width:32%}
+.classTable input[type=color]{min-width:30px}
+#classError{color:#a93935}

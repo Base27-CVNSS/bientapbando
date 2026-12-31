@@ -123,6 +123,18 @@ function drawLegend(ctx,m,L) {
   if(inside){ctx.fillStyle='#ffffffef';ctx.fillRect(-13,-8,length+38,96);}
   ctx.fillStyle='#243f3c';ctx.textAlign='left';ctx.font='bold 16px '+m.font;
   ctx.fillText(m.legendName||'Giá trị',0,16,length);
+  if(s.classes){
+    const cols=side?1:Math.ceil(s.classes.length/2);
+    const width=side?160:inside?length:W-440;
+    const cell=width/cols;
+    ctx.font='14px '+m.font;
+    s.classes.forEach((c,i)=>{
+      const px=(i%cols)*cell,py=28+Math.floor(i/cols)*21;
+      ctx.fillStyle=c.color;ctx.fillRect(px,py,14,14);
+      ctx.fillStyle='#253e3b';ctx.fillText(classLabel(s,i),px+19,py+12,cell-25);
+    });
+    ctx.restore();return;
+  }
   const grad=ctx.createLinearGradient(0,0,length,0);
   colors(s).forEach((c,i,all)=>grad.addColorStop(i/(all.length-1),c));
   ctx.fillStyle=grad;ctx.fillRect(0,27,length,15);
