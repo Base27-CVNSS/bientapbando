@@ -8,8 +8,11 @@
   <link rel="icon" href="assets/atlas.svg">
   <link rel="stylesheet" href="src/studio.css">
   <script defer src="src/icons.js"></script>
+  <script defer src="src/crs.js"></script>
   <script defer src="src/tiff.js"></script>
   <script defer src="src/geo.js"></script>
+  <script defer src="src/frame.js"></script>
+  <script defer src="src/area.js"></script>
   <script defer src="src/sample.js"></script>
   <script defer src="src/render.js"></script>
   <script defer src="src/export.js"></script>
@@ -19,6 +22,7 @@
   <script defer src="src/io.js"></script>
   <script defer src="src/inspect.js"></script>
   <script defer src="src/classes.js"></script>
+  <script defer src="src/survey.js"></script>
   <script defer src="src/main.js"></script>
 </head>
 <body>
@@ -63,7 +67,7 @@
   </main>
   <footer>
     <span id="local"><i data-icon="HardDrive"></i>Xử lý trên thiết bị</span>
-    <span id="crs"></span><span id="coords"></span><span id="pageInfo"></span>
+    <button id="crs" data-act="survey" title="Hệ tọa độ và tỷ lệ"></button><span id="coords"></span><span id="pageInfo"></span>
   </footer>
   <dialog id="dialog" aria-labelledby="dialogTitle"></dialog>
   <div id="toast" role="status" hidden></div>

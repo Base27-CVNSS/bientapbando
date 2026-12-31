@@ -191,3 +191,18 @@ th{color:var(--mute);background:#f4f7f8}
 .classTable td:nth-child(2){width:32%}
 .classTable input[type=color]{min-width:30px}
 #classError{color:#a93935}
+.surveyButton{width:100%;margin:14px 0 0;border:1px solid #baded7;background:#f1faf8;color:#14675f;display:block;text-align:left;padding:11px;white-space:normal}
+.surveyButton:hover{background:#e2f5ee}
+.surveyButton strong{font-size:12.5px}
+.surveyButton strong .icon{margin-right:5px}
+.surveyCRS{display:block;margin:7px 0 2px;font-size:12px}
+.surveyButton small{font-size:11.5px;font-variant-numeric:tabular-nums}
+.surveyGrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.14fr);gap:24px}
+.surveyGrid h3{margin-bottom:8px}
+.surveyGrid select{max-width:100%;text-overflow:ellipsis}
+.surveyGrid .note{margin-bottom:5px}
+.surveyGrid td{padding:6px 4px;font-variant-numeric:tabular-nums}
+.warn{color:#87501a;background:#fff6df;border-radius:7px;padding:9px 11px;font-size:12px;margin-top:10px}
+#crs{cursor:pointer}
+#crs:hover{text-decoration:underline}
+@media(max-width:680px){.surveyGrid{grid-template-columns:minmax(0,1fr);gap:16px}.dialogFoot button{font-size:12px;padding:8px}}

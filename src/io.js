@@ -18,6 +18,11 @@ function validateMap(m,r){
   const color=s=>typeof s==='string'&&/^#[a-f\d]{6}$/i.test(s);
   const range=(n,a,b)=>Number.isFinite(n)&&n>=a&&n<=b;
   const style=m.style;
+  check(!m.sourceCRS||(!r.epsg&&r.unit!=='px'&&CRS.get(m.sourceCRS)&&(r.unit==='?'||r.unit===CRS.get(m.sourceCRS).unit)));
+  check(!m.target||CRS.get(m.target));
+  check(!m.lockScale||(Number.isInteger(m.lockScale)&&range(m.lockScale,1,1e8)));
+  check((!m.gridStep||steps.includes(m.gridStep))&&(!m.barLength||steps.includes(m.barLength)));
+  frameFor(m,r);
   check(Object.hasOwn(pageSizes,m.paper)&&templates.some(([k])=>m.layout===k));
   check(['Inter','Georgia','monospace','Arial'].includes(m.font)&&range(m.titleSize,10,64));
   check(Array.isArray(m.box)&&m.box.length===4&&m.box.every(Number.isInteger));
@@ -92,14 +97,18 @@ async function openFiles(list){
         if(/\.tiff?$/i.test(file.name)){
           if(file.size>64*1024*1024)throw Error('GeoTIFF tối đa 64 MiB.');
           const buf=await file.arrayBuffer(),r=await TIFF.read(buf);
-          appendRecord(createRecord(r,file.name,buf));
+          const record=createRecord(r,file.name,buf);frameFor(record.m,r);appendRecord(record);
         }else if(/\.atlas$/i.test(file.name)){
           if(file.size>128*1024*1024)throw Error('Dự án tối đa 128 MiB.');
           appendRecord(await loadProject(file));
         }else if(/\.geojson$|\.json$/i.test(file.name)){
           if(file.size>5*1024*1024)throw Error('GeoJSON tối đa 5 MiB.');
           const solo=raster().demo&&!rec().undo.length;
-          const f=parseGeoJSON(JSON.parse(await file.text()),solo?4326:raster().epsg);
+          const f=parseGeoJSON(JSON.parse(await file.text()),solo?4326:sourceId(map(),raster()));
+          if(!solo&&L.src!==L.dst){
+            const walk=p=>Array.isArray(p[0])?p.forEach(walk):CRS.transform(p,L.src,L.dst);
+            f.forEach(feature=>walk(feature.geometry.coordinates));
+          }
           if(solo)appendRecord(vectorRecord(f,file.name));
           snapshot();
           const item=layer('vector',file.name,f,'#087d71');
@@ -132,6 +141,8 @@ function projectMenu(){
 function exportMenu(){
   const [w,h]=paperSize(map()).map(n=>Math.round(n*300/25.4));
   dialog('Xuất bản đồ','<p class="small">'+esc(map().title)+' · '+map().paper+' · '+w+' × '+h+' px</p>'+
+    (L.notice.length?'<p class="warn">'+esc(L.notice.join(' '))+'</p>':'')+
+    action('survey','Ruler','Hệ tọa độ và tỷ lệ',L.scale?'1 : '+fmt(L.scale,0)+' · Khoảng cách trên lưới · In 100%':'Xem thông tin khung in')+
     action('png','FileImage','Ảnh PNG · 300 DPI','Giữ màu và chi tiết, không nén mất dữ liệu')+
     action('pdf','FileText','Tài liệu PDF','Trang in theo kích thước giấy, ảnh 300 DPI')+
     action('batch','FileArchive','Tải bộ PNG (.zip)',records.length+' bản đồ theo bố cục riêng')+
@@ -142,10 +153,14 @@ async function exportMap(type) {
   await working('Đang dựng trang in…',async el=>{
     await document.fonts.ready;
     const entries=[],items=type==='batch'?records:[rec()];
+    for(const item of items){
+      const frame=layoutFor(item.m,item.r);
+      if(frame.blocked)throw Error(item.name+' · '+frame.notice.join(' '));
+    }
     for(const [i,record] of items.entries()){
       const {m,r}=record,canvas=document.createElement('canvas');
       el.textContent='Đang xuất '+(i+1)+' / '+items.length;
-      paint(canvas,m,r,record===rec()?pixels:rasterCanvas(r,m.style),300);
+      paint(canvas,m,r,record===rec()?pixels:rasterCanvas(r,m.style),300,type);
       const data=type==='pdf'?await pdfPage(canvas,paperSize(m)):await png300(canvas);
       const name=filename(m.title);
       if(type==='batch')entries.push([String(i+1).padStart(2,'0')+'-'+name+'.png',new Uint8Array(await data.arrayBuffer())]);

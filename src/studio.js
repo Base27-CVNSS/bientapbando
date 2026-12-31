@@ -79,7 +79,7 @@ function renderPaper(){
   L=paint($('paper'),m,r,pixels);
   $('overlay').setAttribute('viewBox','0 0 '+L.W+' '+L.H);
   $('pageInfo').innerHTML=icon('FileImage')+m.paper+(m.vertical?' dọc':' ngang')+' · '+L.mw+' × '+L.mh+' mm · 300 DPI';
-  $('crs').innerHTML=icon('Globe2')+(r.epsg?'EPSG:'+r.epsg:'Chưa rõ CRS')+' · '+esc(r.unit);
+  $('crs').innerHTML=icon('Globe2')+(L.dst?'EPSG:'+L.dst:'Chưa rõ CRS')+' · '+esc(L.unit);
   positionSheet();
 }
 function positionSheet(){
@@ -150,12 +150,12 @@ function rightPanel(){
   const designs=templates.map(([key,name])=>'<button class="'+(key===m.layout?'selected':'')+'" data-act="template" data-key="'+key+'" title="'+name+'" aria-label="'+name+'">'+miniature(key)+'</button>').join('');
   const form=layout?'<div class="block"><div class="between"><h2>Mẫu bố cục</h2><span class="small">'+templates.find(t=>t[0]===m.layout)[1]+'</span></div>'+
     '<div class="designs">'+designs+'</div><div class="row"><div style="width:34%">'+field('Khổ giấy',select('paper',Object.keys(pageSizes).map(k=>[k,k]),m.paper))+'</div><div class="grow">'+
-    field('Hướng giấy','<div class="seg">'+button('land','Ngang',null,m.vertical?'':'selected','Ngang')+button('portrait','Dọc',null,m.vertical?'selected':'','Dọc')+'</div>')+'</div></div></div>'+
+    field('Hướng giấy','<div class="seg">'+button('land','Ngang',null,m.vertical?'':'selected','Ngang')+button('portrait','Dọc',null,m.vertical?'selected':'','Dọc')+'</div>')+'</div></div>'+frameSummary(L,m)+'</div>'+
     '<div class="block"><h2>Tiêu đề</h2>'+input('title','Tên bản đồ',m.title)+input('subtitle','Phụ đề',m.subtitle)+'</div>'+
     '<div class="block"><h2 class="sectionTitle">Thành phần bản đồ</h2>'+
-    toggle('grid','Lưới tọa độ',m.grid,'Grid3X3')+toggle('north','Mũi tên Bắc',m.north,'Navigation')+
+    toggle('grid',L.metric?'Lưới vuông':L.unit==='°'?'Kinh vĩ tuyến':'Lưới tọa độ',m.grid,'Grid3X3')+toggle('north','Mũi tên Bắc',m.north,'Navigation')+
     toggle('scale','Thước tỷ lệ',m.scale && !!L.scale,'Ruler',!L.scale)+toggle('legend','Chú giải',m.legend,'Palette')+
-    toggle('frame','Khung bản đồ',m.frame,'Square')+(!L.scale?'<p class="note">Thước tỷ lệ cần hệ tọa độ phẳng theo mét, ngoài Web Mercator.</p>':'')+'</div>':
+    toggle('frame','Khung bản đồ',m.frame,'Square')+(!L.scale?'<p class="note">Chọn UTM hoặc TM-3 trong Hệ tọa độ và tỷ lệ để dùng thước mét.</p>':'')+'</div>':
     '<div class="block"><h2>Thông tin trình bày</h2>'+input('title','Tên bản đồ',m.title)+input('subtitle','Phụ đề',m.subtitle)+
     field('Phông chữ',select('font',[['Inter','Inter'],['Georgia','Georgia'],['Arial','Arial'],['monospace','Đơn cách']],m.font))+
     slider('titleSize','Cỡ tiêu đề',m.titleSize,18,48,' px')+input('legendName','Tên chú giải và đơn vị',m.legendName)+

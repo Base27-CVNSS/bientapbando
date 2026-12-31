@@ -38,7 +38,7 @@ function onSheet(e) {
   return [(e.clientX-rect.left)*L.W/rect.width,(e.clientY-rect.top)*L.H/rect.height];
 }
 const bounded=([x,y])=>[clamp(x,L.x,L.x+L.w),clamp(y,L.y,L.y+L.h)];
-const toCell=([x,y])=>[L.a+(x-L.x)/L.w*(L.c-L.a),L.b+(y-L.y)/L.h*(L.d-L.b)];
+const toCell=p=>cellAt(L,raster(),p);
 const within=([x,y])=>x>=L.x&&x<L.x+L.w&&y>=L.y&&y<L.y+L.h;
 function addFeature(type,points,name){
   const kind=tool, geom={type,coordinates:points};
@@ -98,9 +98,9 @@ viewport.onpointerdown=e=>{
 viewport.onpointermove=e=>{
   const p=onSheet(e),q=bounded(p);
   if(within(p)){
-    const cell=toCell(p),r=raster(),[x,y]=world(r,cell);
-    const z=r.values[Math.floor(cell[1])*r.w+Math.floor(cell[0])];
-    $('coords').textContent='X '+fmt(x,r.unit==='°'?6:1)+'   Y '+fmt(y,r.unit==='°'?6:1)+'   ·   '+fmt(z,4);
+    const [i,j]=toCell(p),r=raster(),[x,y]=gridAt(L,p),geo=L.unit==='°';
+    const z=i>=L.a&&i<L.c&&j>=L.b&&j<L.d&&!r.blank?r.values[Math.floor(j)*r.w+Math.floor(i)]:NaN;
+    $('coords').textContent=(geo?'λ ':'E ')+fmt(x,geo?7:2)+(geo?'   φ ':'   N ')+fmt(y,geo?7:2)+'   ·   '+fmt(z,4);
   }else $('coords').textContent='';
   if(!gesture){if(draft.length)drawOverlay(q);return;}
   if(gesture.id!==e.pointerId)return;
@@ -123,9 +123,9 @@ viewport.onpointerup=e=>{
   if(!gesture||gesture.id!==e.pointerId)return;
   const p=onSheet(e),g=gesture;gesture=null;
   if(g.type==='crop'){
-    const [x,y]=toCell(g.start),[u,v]=toCell(bounded(p));
-    if(Math.abs(u-x)>=1&&Math.abs(v-y)>=1){
-      change(m=>m.box=[Math.floor(Math.min(x,u)),Math.floor(Math.min(y,v)),Math.ceil(Math.max(x,u)),Math.ceil(Math.max(y,v))]);
+    const box=cropBox(L,raster(),g.start,bounded(p));
+    if(box&&Math.abs(p[0]-g.start[0])>2&&Math.abs(p[1]-g.start[1])>2){
+      change(m=>m.box=box);
       zoom=1;pan=[0,0];positionSheet();
     }
     setTool('select');

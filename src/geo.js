@@ -23,12 +23,13 @@ function summarize(r,box=[0,0,r.w,r.h],mask=null) {
   for(let j=y0;j<y1;j++) for(let i=x0;i<x1;i++){
     const p=j*r.w+i, v=r.values[p];
     if(mask && !mask[p]) continue;
-    total++;
+    const weight=mask?mask[p]:1;
+    total+=weight;
     if(!Number.isFinite(v)) continue;
     min=Math.min(min,v); max=Math.max(max,v);
-    n++;
+    n+=weight;
     const delta=v-mean;
-    mean+=delta/n; m2+=delta*(v-mean);
+    mean+=weight*delta/n; m2+=weight*delta*(v-mean);
     if(unique.size<=12) unique.add(v);
   }
   return {min,max,mean:n?mean:NaN,sd:Math.sqrt(m2/n),n,total,unique:unique.size<=12?[...unique].sort((a,b)=>a-b):null};
@@ -49,7 +50,7 @@ function classLabel(s,i) {
   const start=show(s.classes[i-1].end);
   return end===null?'≥ '+start:start+' – < '+show(end);
 }
-function binsFor(r,box,s,mask=null){
+function binsFor(r,box,s,mask=null,area=null){
   const stats=summarize(r,box,mask);
   if(!stats.n) return {stats,bins:[]};
   const codes=stats.unique, count=s.classes?.length||codes?.length||10;
@@ -64,7 +65,10 @@ function binsFor(r,box,s,mask=null){
   for(let j=box[1];j<box[3];j++) for(let i=box[0];i<box[2];i++){
     const k=j*r.w+i,v=r.values[k];
     if(!Number.isFinite(v)||(mask&&!mask[k])) continue;
-    bins[s.classes?classIndex(s,v):codes?codes.indexOf(v):clamp(Math.floor((v-s.min)/step),0,count-1)].n++;
+    const bin=bins[s.classes?classIndex(s,v):codes?codes.indexOf(v):clamp(Math.floor((v-s.min)/step),0,count-1)];
+    const weight=mask?mask[k]:1;
+    bin.n+=weight;
+    if(area?.ellipsoid)bin.m2=(bin.m2||0)+weight*area.ellipsoid(i,j);
   }
   return {stats,bins};
 }
@@ -98,21 +102,7 @@ function rasterCanvas(r,s) {
 function project([lon,lat],epsg) {
   if(!Number.isFinite(lon)||!Number.isFinite(lat)||Math.abs(lon)>180||Math.abs(lat)>90)
     throw Error('Tọa độ GeoJSON phải là kinh độ, vĩ độ WGS 84.');
-  if(epsg===4326)return [lon,lat];
-  const rad=Math.PI/180, a=6378137;
-  if(epsg===3857)return [lon*rad*a, a*Math.log(Math.tan(Math.PI/4+clamp(lat,-85.051129,85.051129)*rad/2))];
-  const zone=epsg%100, base=Math.floor(epsg/100);
-  if(![326,327].includes(base)||zone<1||zone>60)
-    throw Error('Ghép GeoJSON hỗ trợ WGS 84, Web Mercator và UTM WGS 84.');
-  const phi=lat*rad, d=(lon-(zone*6-183))*rad;
-  if(Math.abs(d)>12*rad || lat < -80 || lat >84) throw Error('GeoJSON nằm ngoài vùng chiếu UTM hiện tại.');
-  const e=0.00669437999014, ep=e/(1-e), k=.9996;
-  const N=a/Math.sqrt(1-e*Math.sin(phi)**2), T=Math.tan(phi)**2, C=ep*Math.cos(phi)**2, A=d*Math.cos(phi);
-  const M=a*((1-e/4-3*e**2/64-5*e**3/256)*phi-(3*e/8+3*e**2/32+45*e**3/1024)*Math.sin(2*phi)
-    +(15*e**2/256+45*e**3/1024)*Math.sin(4*phi)-(35*e**3/3072)*Math.sin(6*phi));
-  return [500000+k*N*(A+(1-T+C)*A**3/6+(5-18*T+T*T+72*C-58*ep)*A**5/120),
-    (base===327?1e7:0)+k*(M+N*Math.tan(phi)*(A*A/2+(5-T+9*C+4*C*C)*A**4/24+
-      (61-58*T+T*T+600*C-330*ep)*A**6/720))];
+  return CRS.transform([lon,lat],4326,epsg);
 }
 function parseGeoJSON(obj,epsg) {
   const items=obj.type==='FeatureCollection'?obj.features:obj.type==='Feature'?[obj]:[{geometry:obj}];
@@ -131,9 +121,22 @@ function parseGeoJSON(obj,epsg) {
   if(!features.length) throw Error('GeoJSON không có đối tượng.');
   return features;
 }
-function pixelOf(r,[x,y]){return [(x-r.x)/r.dx,(r.y-y)/r.dy];}
-function world(r,[i,j]){return [r.x+i*r.dx,r.y-j*r.dy];}
-
+function cellArea(r){
+  return r.affine?Math.abs(r.affine[0]*r.affine[3]-r.affine[1]*r.affine[2]):r.dx*r.dy;
+}
+function pixelOf(r,[x,y]){
+  if(!r.affine)return [(x-r.x)/r.dx,(r.y-y)/r.dy];
+  const [b,c,e,f]=r.affine,det=b*f-c*e;
+  return [((x-r.x)*f-(y-r.y)*c)/det,((y-r.y)*b-(x-r.x)*e)/det];
+}
+function world(r,[i,j]){
+  if(!r.affine)return [r.x+i*r.dx,r.y-j*r.dy];
+  const [b,c,e,f]=r.affine;
+  return [r.x+i*b+j*c,r.y+i*e+j*f];
+}
+function gridMetric(r){
+  return r.unit==='m'&&r.epsg!==3857&&r.epsg>0&&!r.blank;
+}
 // Even–odd scan conversion at cell centres, including holes and polygon unions.
 function zoneMask(r,features) {
   const mask=new Uint8Array(r.w*r.h);

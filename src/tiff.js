@@ -46,23 +46,32 @@ const TIFF = (() => {
     if (!method) throw Error('Kiểu dữ liệu điểm ảnh chưa được hỗ trợ.');
     const keys = {}, dir = tags[34735] || [];
     for (let j=4; j+3<dir.length; j+=4) if (!dir[j+1]) keys[dir[j]]=dir[j+3];
-    const epsg = (keys[3072] || keys[2048]) ?? 0;
+    const epsg = keys[3072] || (keys[1024]===1?0:keys[2048]) || 0;
     const projected = !!keys[3072] || keys[1024] === 1;
     const scale = tags[33550], tie = tags[33922], matrix = tags[34264];
-    let x=0, y=h, dx=1, dy=1;
+    let x=0, y=h, dx=1, dy=1, affine=null;
     if (matrix) {
-      if (matrix.length!==16 || matrix[1] || matrix[4]) throw Error('Hãy nắn ảnh xoay về hướng Bắc trước khi mở.');
-      dx=matrix[0]; dy=-matrix[5]; x=matrix[3]; y=matrix[7];
+      if (matrix.length!==16 || matrix[12] || matrix[13] || matrix[15]!==1)
+        throw Error('Chỉ hỗ trợ ma trận affine phẳng.');
+      const [b,c,,X,e,f,,Y]=matrix;
+      dx=Math.hypot(b,e);dy=Math.hypot(c,f);x=X;y=Y;
+      if(Math.abs(b*f-c*e)<dx*dy*1e-12)throw Error('Ma trận affine suy biến.');
+      if(c||e||b<0||f>0)affine=[b,c,e,f];
     } else if (scale && tie) {
       dx=scale[0]; dy=scale[1]; x=tie[3]-tie[0]*dx; y=tie[4]+tie[1]*dy;
     }
     if (!(dx>0 && dy>0 && [x,y,dx,dy].every(Number.isFinite))) throw Error('Phép biến đổi tọa độ không hợp lệ.');
     const ref = !!(matrix || (scale && tie));
-    if (ref && keys[1025]===2) { x-=dx/2; y+=dy/2; }
-    const unit = !ref ? 'px' : !projected && (keys[1024]===2 || epsg===4326) ? '°'
-      : projected && (keys[3076]===9001 || (!keys[3076] && (epsg===3857 || Math.floor(epsg/100)===326 || Math.floor(epsg/100)===327))) ? 'm' : '?';
+    if (ref && keys[1025]===2) {
+      const [b,c,e,f]=affine||[dx,0,0,-dy]; x-=(b+c)/2;y-=(e+f)/2;
+    }
+    const def=CRS.get(epsg);
+    if(ref&&def&&((def.unit==='m'&&(!projected||keys[3076]&&keys[3076]!==9001))||
+       (def.unit==='°'&&(projected||keys[2054]&&![9102,9122].includes(keys[2054])))))
+      throw Error('Mã EPSG mâu thuẫn với đơn vị hoặc kiểu hệ tọa độ của tệp.');
+    const unit=!ref?'px':def?.unit||(!projected&&keys[1024]===2?'°':projected&&keys[3076]===9001?'m':'?');
     return {le,tags,w,h,method,bits,format,predictor:tag(317,1),compression:tag(259,1),
-      epsg:ref && epsg!==32767 ? epsg : 0,unit,x,y,dx,dy,nodata:tags[42113]==null ? null : Number(tags[42113]),
+      epsg:ref && epsg!==32767 ? epsg : 0,unit,x,y,dx,dy,affine,nodata:tags[42113]==null ? null : Number(tags[42113]),
       description:tags[270]||'', date:tags[306]||'', gdal:tags[42112]||'', citation:tags[34737]||''};
   }
 

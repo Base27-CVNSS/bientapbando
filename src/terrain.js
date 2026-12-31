@@ -1,5 +1,6 @@
 // Orthographic mesh, depth sorted from back to front. All heights come from valid cells.
 function terrain(){
+  if(raster().affine)return toast('Ảnh xoay hoặc xiên cần nắn thẳng trước khi xem 3D.');
   if(raster().blank)return toast('Hãy mở GeoTIFF độ cao để xem địa hình.');
   const m=map(),r=raster(),[a,b,c,d]=m.box;
   const stats=summarize(r,m.box);
